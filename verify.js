@@ -190,9 +190,10 @@
     var input = element("input");
     input.type = "hidden";
     input.name = o.responseFieldName || o["response-field-name"] || (COMPAT ? COMPAT[1] : "reaslity-verify-response");
-    var shell = element("div", "display:inline-grid;gap:.4rem;max-width:100%;font-family:system-ui,sans-serif;text-align:left");
+    var shell = element("div", "display:inline-grid;grid-template-columns:minmax(0,1fr);gap:.4rem;max-width:100%;font-family:system-ui,sans-serif;text-align:left");
     var panel = element("div", "display:none;gap:.5rem;padding:.75rem;width:344px;max-width:100%;box-sizing:border-box;border:1px solid #c9c9d6;border-radius:12px;background:#fff;color:#16161d");
     el.append(input, shell);
+    var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     var button, mark, label, spinner, running = null, timer, turn = 0;
     function call(name, value) {
       var given = o[name] || o[name.replace(/-(\w)/g, function (_, c) { return c.toUpperCase(); })];
@@ -226,6 +227,10 @@
       brand.append(logo, "Reaslity Verify");
       button.append(mark, label, brand);
       shell.appendChild(button);
+      if (shell.animate && !calm) shell.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 350, easing: "ease-out" });
+      button.addEventListener("pointerdown", function () {
+        if (button.animate && !calm) button.animate([{ transform: "scale(1)" }, { transform: "scale(.97)" }, { transform: "scale(1)" }], { duration: 220, easing: "ease-out" });
+      });
     }
     var footer = element("small", "display:flex;gap:.6rem;flex-wrap:wrap;justify-content:" + (box ? "flex-end" : "flex-start") + ";align-items:center;font-size:14px");
     if (!box) footer.appendChild(element("span", "", lang[8]));
@@ -240,14 +245,28 @@
       button.setAttribute("aria-busy", String(state === 1));
       if (spinner) spinner.cancel();
       spinner = null;
-      mark.textContent = state === 2 ? "✓" : "";
+      mark.textContent = "";
       mark.style.border = state === 1 ? "3px solid #d9d7fb" : "2px solid " + (state === 2 ? "#1a9b5c" : "#8a8a9e");
       mark.style.borderTopColor = state === 1 ? "#4b3df5" : state === 2 ? "#1a9b5c" : "#8a8a9e";
       mark.style.borderRadius = state === 1 ? "50%" : "6px";
       mark.style.background = state === 2 ? "#1a9b5c" : "transparent";
       mark.style.color = "#fff";
       // Animated from script, which works even where a page forbids added style sheets.
+      if (state === 2) tick();
       if (state === 1 && mark.animate) spinner = mark.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 700, iterations: Infinity });
+    }
+    /** The tick is drawn stroke by stroke after the square fills. */
+    function tick() {
+      var NS = "http://www.w3.org/2000/svg";
+      var svg = document.createElementNS(NS, "svg");
+      var path = document.createElementNS(NS, "path");
+      [["viewBox", "0 0 24 24"], ["width", "18"], ["height", "18"], ["aria-hidden", "true"]].forEach(function (a) { svg.setAttribute(a[0], a[1]); });
+      [["d", "M5 12.5l4.5 4.5L19 7.5"], ["fill", "none"], ["stroke", "#fff"], ["stroke-width", "3"], ["stroke-linecap", "round"], ["stroke-linejoin", "round"], ["stroke-dasharray", "22"]].forEach(function (a) { path.setAttribute(a[0], a[1]); });
+      svg.appendChild(path);
+      mark.appendChild(svg);
+      if (calm || !mark.animate) return;
+      mark.animate([{ background: "transparent", transform: "scale(.6)" }, { background: "#1a9b5c", transform: "scale(1.15)", offset: .7 }, { background: "#1a9b5c", transform: "scale(1)" }], { duration: 450, easing: "ease-out" });
+      path.animate([{ strokeDashoffset: 22 }, { strokeDashoffset: 0 }], { duration: 450, delay: 250, easing: "ease-out", fill: "backwards" });
     }
     function close() {
       panel.textContent = "";
